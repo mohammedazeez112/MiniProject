@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Detail | AMAZON Store</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav>
+        <a href="../index.html" class="logo">AMAZON</a>
+        <ul class="nav-links" id="auth-links"></ul>
+    </nav>
+
+    <div class="container" style="max-width: 1000px; margin: 4rem auto; padding: 0 5%;" id="product-detail">
+        <!-- Detail will be loaded here -->
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        async function loadDetail() {
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get('id');
+            const container = document.getElementById('product-detail');
+
+            if (!id) {
+                container.innerHTML = '<h1>Product not found</h1>';
+                return;
+            }
+
+            try {
+                const p = await API.products.getOne(id);
+                container.innerHTML = `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4rem;">
+                        <div>
+                            <img id="main-image" src="${p.image_url}?v=${Date.now()}" 
+                                 alt="${p.name}" 
+                                 class="glass" 
+                                 style="width: 100%; border-radius: 1rem; height: 400px; object-fit: cover; margin-bottom: 1rem;">
+                            
+                            <div style="display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 0.5rem;">
+                                ${p.all_images.map(img => `
+                                    <img src="${img}?v=${Date.now()}" 
+                                         onclick="document.getElementById('main-image').src='${img}?v=${Date.now()}'"
+                                         onerror="this.style.display='none'"
+                                         style="width: 80px; height: 80px; border-radius: 0.5rem; cursor: pointer; object-fit: cover; border: 2px solid transparent; transition: border-color 0.3s; background: rgba(255,255,255,0.05);"
+                                         onmouseover="this.style.borderColor='var(--primary)'"
+                                         onmouseout="this.style.borderColor='transparent'">
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div>
+                            <p style="color: var(--primary); font-weight: 600; margin-bottom: 1rem;">${p.category}</p>
+                            <h1 style="font-size: 3rem; margin-bottom: 0.5rem;">${p.name}</h1>
+                            
+                            <!-- Rating Summary -->
+                            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                                <div style="color: #fbbf24; font-size: 1.2rem;">
+                                    ${'★'.repeat(Math.floor(p.avg_rating))}${'☆'.repeat(5 - Math.floor(p.avg_rating))}
+                                </div>
+                                <span style="color: var(--text-muted); font-size: 0.9rem;">${p.avg_rating} (${p.review_count} reviews)</span>
+                            </div>
+
+                            <p class="product-price" style="font-size: 2rem; margin-bottom: 2rem;">$${p.price}</p>
+                            <p style="color: var(--text-muted); margin-bottom: 2rem;">${p.description}</p>
+                            <p style="margin-bottom: 1rem;">Stock: <span style="color: ${p.stock > 0 ? 'var(--success)' : 'var(--error)'}">${p.stock > 0 ? p.stock + ' available' : 'Out of stock'}</span></p>
+                            
+                            <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 2rem;">
+                                <input type="number" id="qty" value="1" min="1" max="${p.stock}" class="glass" style="padding: 0.8rem; width: 80px; color: white;">
+                                <button onclick="addToCart(${p.id})" class="btn btn-primary" style="flex: 1;" ${p.stock <= 0 ? 'disabled' : ''}>Add to Cart</button>
+                            </div>
+
+                            <!-- Shopping Details -->
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                                <div class="glass" style="padding: 1rem; border-radius: 0.8rem; display: flex; align-items: center; gap: 1rem;">
+                                    <span style="font-size: 1.5rem;">🚚</span>
+                                    <div>
+                                        <h4 style="font-size: 0.8rem; margin-bottom: 0.1rem;">Free Shipping</h4>
+                                        <p style="font-size: 0.7rem; color: var(--text-muted);">Orders over $500</p>
+                                    </div>
+                                </div>
+                                <div class="glass" style="padding: 1rem; border-radius: 0.8rem; display: flex; align-items: center; gap: 1rem;">
+                                    <span style="font-size: 1.5rem;">🔄</span>
+                                    <div>
+                                        <h4 style="font-size: 0.8rem; margin-bottom: 0.1rem;">3-Day Returns</h4>
+                                        <p style="font-size: 0.7rem; color: var(--text-muted);">Money back</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reviews Section -->
+                    <div style="margin-top: 5rem;">
+                        <h2 style="font-size: 2rem; margin-bottom: 2rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 1rem;">Customer Reviews</h2>
+                        
+                        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 4rem;">
+                            <!-- Review List -->
+                            <div>
+                                ${p.reviews.length > 0 ? p.reviews.map(r => `
+                                    <div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                            <strong style="font-size: 1.1rem;">${r.username}</strong>
+                                            <span style="color: var(--text-muted); font-size: 0.8rem;">${r.created_at}</span>
+                                        </div>
+                                        <div style="color: #fbbf24; margin-bottom: 1rem;">
+                                            ${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}
+                                        </div>
+                                        <p style="color: var(--text-white);">${r.comment}</p>
+                                    </div>
+                                `).join('') : '<p style="color: var(--text-muted);">No reviews yet. Be the first to review!</p>'}
+                            </div>
+
+                            <!-- Review Form -->
+                            <div id="review-form-container">
+                                ${Auth.isAuthenticated() ? `
+                                    <div class="glass" style="padding: 2rem;">
+                                        <h3 style="margin-bottom: 1.5rem;">Write a Review</h3>
+                                        <div style="margin-bottom: 1.5rem;">
+                                            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Your Rating</label>
+                                            <div class="star-rating" style="font-size: 2rem; color: #fbbf24; cursor: pointer; display: flex; gap: 0.5rem;">
+                                                <span onclick="setRating(1)">☆</span>
+                                                <span onclick="setRating(2)">☆</span>
+                                                <span onclick="setRating(3)">☆</span>
+                                                <span onclick="setRating(4)">☆</span>
+                                                <span onclick="setRating(5)">☆</span>
+                                            </div>
+                                            <input type="hidden" id="selected-rating" value="0">
+                                        </div>
+                                        <div style="margin-bottom: 1.5rem;">
+                                            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Your Comment</label>
+                                            <textarea id="review-comment" class="glass" style="width: 100%; height: 100px; padding: 1rem; color: white;"></textarea>
+                                        </div>
+                                        <button onclick="submitReview(${p.id})" class="btn btn-primary" style="width: 100%;">Post Review</button>
+                                    </div>
+                                ` : `
+                                    <div class="glass" style="padding: 2rem; text-align: center;">
+                                        <p style="margin-bottom: 1rem;">Login to leave a review</p>
+                                        <a href="login.html" class="btn btn-outline" style="width: 100%;">Login Now</a>
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                container.innerHTML = `<p>Error loading product: ${err.message}</p>`;
+            }
+        }
+
+        let currentRating = 0;
+        function setRating(r) {
+            currentRating = r;
+            const stars = document.querySelectorAll('.star-rating span');
+            stars.forEach((s, i) => {
+                s.innerText = i < r ? '★' : '☆';
+            });
+            document.getElementById('selected-rating').value = r;
+        }
+
+        async function submitReview(productId) {
+            const rating = parseInt(document.getElementById('selected-rating').value);
+            const comment = document.getElementById('review-comment').value;
+
+            if (rating === 0) {
+                alert('Please select a star rating');
+                return;
+            }
+
+            try {
+                await API.products.addReview(productId, { rating, comment });
+                alert('Review posted successfully!');
+                loadProduct();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        async function addToCart(id) {
+            if (!Auth.isAuthenticated()) {
+                alert('Please login to add items to cart');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const qty = parseInt(document.getElementById('qty').value);
+            try {
+                await API.cart.add(id, qty);
+                alert('Added to cart!');
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadDetail);
+    </script>
+</body>
+</html>

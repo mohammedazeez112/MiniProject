@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Cart | AMAZON Store</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(12px);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+        .loader {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.1);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="../index.html" class="logo">AMAZON</a>
+        <ul class="nav-links" id="auth-links"></ul>
+    </nav>
+
+    <!-- Processing/Success Modal -->
+    <div id="status-modal" class="modal-overlay" style="display: none;">
+        <!-- Processing State -->
+        <div id="processing-content" class="glass" style="max-width: 400px; padding: 4rem; border-radius: 2rem; text-align: center;">
+            <div class="loader" style="margin: 0 auto 2rem;"></div>
+            <h2 style="margin-bottom: 1rem;">Securing Your Order</h2>
+            <p style="color: var(--text-muted);">Verifying payment and checking stock...</p>
+        </div>
+
+        <!-- Success State (Hidden initially) -->
+        <div id="success-content" class="glass" style="max-width: 500px; padding: 3rem; border-radius: 2rem; text-align: center; display: none;">
+            <div style="font-size: 5rem; margin-bottom: 1.5rem;">🎉</div>
+            <h1 style="font-size: 2.5rem; margin-bottom: 1rem; background: linear-gradient(45deg, #fff, #6366f1); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Order Placed!</h1>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">Thank you for shopping with AMAZON.</p>
+            
+            <div style="text-align: left; margin-bottom: 2.5rem;">
+                <div style="margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                    <p style="color: var(--primary); font-weight: 600; font-size: 0.8rem; text-transform: uppercase;">Order Number</p>
+                    <p id="modal-order-id" style="font-size: 1.2rem; font-weight: 700;"></p>
+                </div>
+                <div style="margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                    <p style="color: var(--success); font-weight: 600; font-size: 0.8rem; text-transform: uppercase;">Expected Delivery</p>
+                    <p id="modal-delivery-date" style="font-size: 1.2rem; font-weight: 700;"></p>
+                </div>
+                <div>
+                    <p style="color: var(--text-muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase;">Shipping To</p>
+                    <p id="modal-shipping-to" style="font-size: 1rem;"></p>
+                </div>
+            </div>
+
+            <button onclick="window.location.href='../index.html'" class="btn btn-primary" style="width: 100%;">Return to Home</button>
+        </div>
+    </div>
+
+    <div class="cart-container">
+        <h1 style="margin-bottom: 2rem;">Shopping Cart</h1>
+        
+        <div id="cart-content">
+            <p>Loading your cart...</p>
+        </div>
+
+        <div id="cart-summary" class="glass" style="margin-top: 2rem; padding: 2rem; display: none;">
+            <h2 style="margin-bottom: 1.5rem;">Shipping Address</h2>
+            <div style="display: grid; gap: 1rem; margin-bottom: 2rem;">
+                <input type="text" id="full_name" placeholder="Full Name" style="padding: 0.8rem; border-radius: 0.5rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white;" required>
+                <input type="text" id="phone_number" placeholder="Phone Number" style="padding: 0.8rem; border-radius: 0.5rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white;" required>
+                <input type="text" id="street" placeholder="Street Address / House No." style="padding: 0.8rem; border-radius: 0.5rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white;" required>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <input type="text" id="city" placeholder="City" style="padding: 0.8rem; border-radius: 0.5rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white;" required>
+                    <input type="text" id="state" placeholder="State" style="padding: 0.8rem; border-radius: 0.5rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white;" required>
+                </div>
+                <input type="text" id="zip_code" placeholder="PIN Code" style="padding: 0.8rem; border-radius: 0.5rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white;" required>
+            </div>
+
+            <h2 style="margin-bottom: 1.5rem;">Order Summary</h2>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                <span>Subtotal</span>
+                <span id="subtotal">$0.00</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 2rem; font-weight: 700; font-size: 1.5rem;">
+                <span>Total</span>
+                <span id="total">$0.00</span>
+            </div>
+            <button onclick="checkout()" class="btn btn-primary" style="width: 100%;">Buy Now</button>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        async function loadCart() {
+            if (!Auth.isAuthenticated()) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const content = document.getElementById('cart-content');
+            const summary = document.getElementById('cart-summary');
+            
+            try {
+                const items = await API.cart.get();
+                if (items.length === 0) {
+                    content.innerHTML = '<div class="glass" style="padding: 3rem; text-align: center;"><p>Your cart is empty.</p><a href="listing.html" class="btn btn-primary" style="margin-top: 1rem;">Go Shopping</a></div>';
+                    summary.style.display = 'none';
+                    return;
+                }
+
+                content.innerHTML = items.map(item => `
+                    <div class="cart-item glass">
+                        <div style="display: flex; gap: 2rem; align-items: center;">
+                            <img src="${item.product.image_url}?v=${Date.now()}" alt="${item.product.name}" style="width: 80px; height: 80px; border-radius: 0.5rem; object-fit: cover;">
+                            <div>
+                                <h3>${item.product.name}</h3>
+                                <p style="color: var(--text-muted);">$${item.product.price} x ${item.quantity}</p>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 2rem; align-items: center;">
+                            <span style="font-weight: 700;">$${(item.product.price * item.quantity).toFixed(2)}</span>
+                            <button onclick="removeItem(${item.id})" class="btn btn-outline" style="padding: 0.5rem 1rem;">Remove</button>
+                        </div>
+                    </div>
+                `).join('');
+
+                const total = items.reduce((acc, item) => acc + (item.product.price * item.quantity), 0);
+                document.getElementById('subtotal').innerText = `$${total.toFixed(2)}`;
+                document.getElementById('total').innerText = `$${total.toFixed(2)}`;
+                summary.style.display = 'block';
+                
+                // Auto-fill address if exists
+                loadSavedAddress();
+
+            } catch (err) {
+                content.innerHTML = '<p>Error loading cart. Please try again later.</p>';
+            }
+        }
+
+        async function loadSavedAddress() {
+            try {
+                const addresses = await API.user.getAddresses();
+                if (addresses.length > 0) {
+                    const addr = addresses[0]; // Use the first saved address
+                    document.getElementById('full_name').value = addr.full_name || '';
+                    document.getElementById('phone_number').value = addr.phone_number || '';
+                    document.getElementById('street').value = addr.street || '';
+                    document.getElementById('city').value = addr.city || '';
+                    document.getElementById('state').value = addr.state || '';
+                    document.getElementById('zip_code').value = addr.zip_code || '';
+                }
+            } catch (err) {
+                console.error('Failed to load saved address');
+            }
+        }
+
+        async function removeItem(id) {
+            try {
+                await API.cart.remove(id);
+                loadCart();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        async function checkout() {
+            const addressData = {
+                full_name: document.getElementById('full_name').value,
+                phone_number: document.getElementById('phone_number').value,
+                street: document.getElementById('street').value,
+                city: document.getElementById('city').value,
+                state: document.getElementById('state').value,
+                zip_code: document.getElementById('zip_code').value
+            };
+
+            if (Object.values(addressData).some(val => !val)) {
+                alert('Please fill in all shipping address fields.');
+                return;
+            }
+
+            try {
+                // Show Processing State immediately
+                document.getElementById('status-modal').style.display = 'flex';
+                document.getElementById('processing-content').style.display = 'block';
+                document.getElementById('success-content').style.display = 'none';
+
+                const result = await API.cart.checkout(addressData);
+                
+                // WAIT FOR 12 SECONDS (12000ms)
+                await new Promise(resolve => setTimeout(resolve, 12000));
+
+                // Show Success Modal with Details
+                const deliveryDate = new Date();
+                deliveryDate.setDate(deliveryDate.getDate() + 4);
+                const dateString = deliveryDate.toLocaleDateString('en-US', { 
+                    weekday: 'long', 
+                    month: 'long', 
+                    day: 'numeric',
+                    year: 'numeric'
+                });
+
+                document.getElementById('modal-order-id').innerText = `#AMZ-${result.order_id}`;
+                document.getElementById('modal-delivery-date').innerText = dateString;
+                document.getElementById('modal-shipping-to').innerText = `${addressData.full_name}\n${addressData.street}, ${addressData.city}`;
+                
+                // Switch content
+                document.getElementById('processing-content').style.display = 'none';
+                document.getElementById('success-content').style.display = 'block';
+            } catch (err) {
+                document.getElementById('status-modal').style.display = 'none';
+                alert(err.message);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadCart);
+    </script>
+</body>
+</html>
